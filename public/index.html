@@ -11,10 +11,11 @@
 
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-left:8px}.dot.on{background:#7bd88f}.code{font-size:46px;font-weight:900;letter-spacing:8px;direction:ltr;margin:8px 0}.err{color:#ff9a9a;font-size:13px;min-height:18px}.tap{cursor:pointer;user-select:none}.chip[disabled]{opacity:.7;cursor:default}.kick{padding:6px 10px;font-size:12px;flex:0 0 auto}.scoreline span{display:flex;align-items:center}
 
+.tutov{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}.tutbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:420px;width:100%}.tutbox p{line-height:1.9;font-size:15px}
 </style>
 </head>
 <body><div class="app">
-<header><div class="brand">جاسوس<small>بازی آنلاین</small></div><span class="tag" id="status">در حال اتصال…</span></header>
+<header><div class="brand">جاسوس<small>بازی آنلاین</small></div><button class="kick" onclick="tut(0)">راهنما</button> <span class="tag" id="status">در حال اتصال…</span></header>
 <main id="main"></main>
 <div class="foot">برای بازی، همه باید با کد اتاق وارد شوند · نقش هر نفر فقط روی گوشی خودش دیده می‌شود</div>
 </div><script>
@@ -22,6 +23,7 @@
 const $=id=>document.getElementById(id),main=$('main');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k){try{return localStorage.getItem(k)||''}catch(_){return''}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const ss={get(k){try{return sessionStorage.getItem(k)||''}catch(_){return''}},set(k,v){try{sessionStorage.setItem(k,v)}catch(_){}},del(k){try{sessionStorage.removeItem(k)}catch(_){}}};
 let ws,S=null,CATS=[],recvAt=0,retry=0,ui={show:false,guessing:false,err:''};
 const setStatus=t=>{$('status').textContent=t};
 
@@ -29,19 +31,19 @@ const setStatus=t=>{$('status').textContent=t};
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
   setStatus('در حال اتصال…');
-  ws.onopen=()=>{retry=0;setStatus('آنلاین');const tk=ls.get('j_token'),rc=ls.get('j_room');if(tk&&rc)send('resume',{token:tk,code:rc});else render()};
+  ws.onopen=()=>{retry=0;setStatus('آنلاین');const q=(new URLSearchParams(location.search).get('room')||'').toUpperCase();let tk=ss.get('j_token'),rc=ss.get('j_room');if(q&&rc&&q!==rc){ss.del('j_token');ss.del('j_room');tk=rc=''}if(tk&&rc)send('resume',{token:tk,code:rc});else render()};
   ws.onclose=()=>{setStatus('اتصال قطع شد؛ تلاش مجدد…');setTimeout(connect,Math.min(1000*2**retry++,8000))};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}onMsg(m)};
 }
 const send=(t,d)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(Object.assign({t},d||{})))};
 function onMsg(m){
   if(m.t==='meta'){CATS=m.cats;if(!S)render()}
-  else if(m.t==='joined'){ls.set('j_token',m.token);ls.set('j_room',m.code);ui.err=''}
+  else if(m.t==='joined'){ss.set('j_token',m.token);ss.set('j_room',m.code);ui.err=''}
   else if(m.t==='state'){
     if(!S||S.phase!==m.s.phase||S.round!==m.s.round){ui.show=false;ui.guessing=false}
     S=m.s;recvAt=Date.now();ui.err='';render();
   }
-  else if(m.t==='nores'){ls.del('j_token');ls.del('j_room');S=null;render()}
+  else if(m.t==='nores'){ss.del('j_token');ss.del('j_room');S=null;render()}
   else if(m.t==='error'){ui.err=m.msg;render()}
 }
 
@@ -65,18 +67,20 @@ const guessBox=()=>`<label>کلمه را حدس بزن</label><input id="gi" max
 const urlFor=c=>location.origin+'/?room='+c;
 function home(){
   const q=new URLSearchParams(location.search).get('room')||'';
-  return `<section class="card"><h1>جاسوس آنلاین</h1><p>هر نفر با گوشی خودش وارد اتاق می‌شود.</p>
-  <label>اسم تو</label><input id="name" maxlength="20" value="${esc(ls.get('j_name'))}" autocomplete="off">${errLine()}
-  <div class="btns"><button class="primary" data-a="create">ساخت اتاق جدید</button></div>
-  <label>یا کد اتاق را وارد کن</label><div class="row"><input id="code" maxlength="4" value="${esc(q.toUpperCase())}" style="direction:ltr;text-transform:uppercase;letter-spacing:6px;text-align:center" autocomplete="off"><button data-a="join">ورود</button></div></section>`;
+  return `<section class="card"><h1>جاسوس آنلاین</h1><p>هر نفر با گوشی خودش وارد یک اتاق مشترک می‌شود. یک نفر اتاق می‌سازد و کد ۴ حرفی را به بقیه می‌دهد؛ بقیه فقط باید <b style="color:var(--txt)">همان کد</b> را وارد کنند.</p>
+  <label>اسم تو</label><input id="name" maxlength="20" value="${esc(ls.get('j_name'))}" autocomplete="off">
+  <label>کد اتاق دوستت را وارد کن</label><div class="row"><input id="code" maxlength="4" value="${esc(q.toUpperCase())}" placeholder="مثلاً ABCD" style="direction:ltr;text-transform:uppercase;letter-spacing:6px;text-align:center" autocomplete="off"><button class="primary" data-a="join">ورود به اتاق</button></div>${errLine()}
+  <p class="center muted">— کد نداری؟ خودت میزبان شو —</p>
+  <div class="btns"><button data-a="create">ساخت اتاق جدید (من میزبانم)</button></div>
+  <div class="btns"><button onclick="tut(0)">راهنمای بازی</button></div></section>`;
 }
 const screens={
   lobby(){
     const H=isHost(),st=S.settings;
     const chips=CATS.map(c=>`<button class="chip${st.cats.includes(c)?' active':''}" ${H?`data-a="cat" data-c="${esc(c)}"`:'disabled'}>${esc(c)}</button>`).join('');
     const sel=(id,opts,cur)=>`<select id="${id}" ${H?'':'disabled'}>${opts.map(([v,l])=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${l}</option>`).join('')}</select>`;
-    return `<section class="card center"><p>کد اتاق را به دوستانت بده</p><div class="code">${S.code}</div><div class="btns"><button data-a="copy">کپی لینک دعوت</button><button data-a="leave">خروج</button></div></section>
-    <section class="card"><h2>بازیکن‌ها (${S.players.length})</h2>${plist(H)}
+    return `<section class="card center"><p>این کد را به دوستانت بده تا در صفحه‌ی اصلی بزنند «ورود به اتاق». اگر خودت جای دیگری افتادی، «خروج» را بزن.</p><div class="code">${S.code}</div><div class="btns"><button data-a="copy">کپی لینک دعوت</button><button data-a="leave">خروج</button></div></section>
+    <section class="card"><h2>بازیکن‌ها (${S.players.length})</h2>${plist(H)}<div class="notice" style="margin-top:10px">${H?'تو میزبانی: فقط تو می‌توانی تنظیمات را عوض کنی و بازی را شروع کنی. هر تغییری که بدهی، همین الان برای همه نمایش داده می‌شود.':'میزبان تنظیمات را انجام می‌دهد و تغییرها اینجا زنده نمایش داده می‌شود. فقط میزبان می‌تواند بازی را شروع کند.'}</div>
     <label>دسته‌های کلمه</label><div class="chips">${chips}</div>
     <div class="row"><div><label>تعداد جاسوس</label>${sel('spy',[['auto','خودکار'],[1,'۱'],[2,'۲'],[3,'۳']],st.spies)}</div><div><label>بحث آزاد</label>${sel('time',[[45,'۴۵ ثانیه'],[60,'۱ دقیقه'],[90,'۱:۳۰'],[120,'۲ دقیقه'],[180,'۳ دقیقه']],st.time)}</div></div>
     <div class="row"><div><label>زمان هر نوبت</label>${sel('turn',[[15,'۱۵ ثانیه'],[20,'۲۰ ثانیه'],[30,'۳۰ ثانیه'],[45,'۴۵ ثانیه']],st.turn)}</div><div><label>تعداد دور نوبت</label>${sel('laps',[[1,'۱ دور'],[2,'۲ دور'],[3,'۳ دور']],st.laps)}</div></div>
@@ -129,7 +133,7 @@ const screens={
 /* ---------- رویدادها ---------- */
 main.onclick=e=>{
   const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
-  if(a==='create'||a==='join'){const n=$('name').value.trim();ls.set('j_name',n);send(a,{name:n,code:a==='join'?$('code').value:undefined});return}
+  if(a==='create'||a==='join'){const n=$('name').value.trim(),cd=$('code').value.trim();ls.set('j_name',n);if(a==='join'||cd)send('join',{name:n,code:cd});else send('create',{name:n});return}
   if(a==='cat'){const c=b.dataset.c,s=S.settings;const cats=s.cats.includes(c)?s.cats.filter(x=>x!==c):[...s.cats,c];if(cats.length)send('settings',Object.assign({},s,{cats}));return}
   if(a==='toggle'){ui.show=!ui.show;render();return}
   if(a==='copy'){const u=urlFor(S.code);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>setStatus('لینک کپی شد'),()=>prompt('لینک را کپی کن',u));return}
@@ -142,7 +146,7 @@ main.onclick=e=>{
   send(a);
 };
 main.onchange=e=>{if(!S||!isHost()||!['spy','time','turn','laps'].includes(e.target.id))return;send('settings',{cats:S.settings.cats,spies:$('spy').value,time:$('time').value,turn:$('turn').value,laps:$('laps').value})};
-main.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gi')send('guess',{text:e.target.value})});
+main.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='gi')send('guess',{text:e.target.value});else if(e.target.id==='code'||e.target.id==='name'){const cd=$('code').value.trim(),n=$('name').value.trim();ls.set('j_name',n);if(cd)send('join',{name:n,code:cd})}});
 
 /* تایمر: از «زمان باقی‌مانده» سرور محاسبه می‌شود، پس بین گوشی‌ها هماهنگ است */
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
@@ -152,6 +156,27 @@ function tick(){
   const bar=$('bar');if(bar)bar.style.width=(S.total?rem/S.total*100:0)+'%';
 }
 setInterval(tick,250);
+const TUT=[
+['هدف بازی','همه یک کلمه‌ی مخفی را می‌دانند، به‌جز جاسوس. جاسوس باید بفهمد کلمه چیست و لو نرود. بقیه باید جاسوس را پیدا کنند.'],
+['ساخت و ورود به اتاق','یک نفر «ساخت اتاق جدید» را می‌زند و کد ۴ حرفی را می‌گیرد. بقیه همان کد را در کادر «کد اتاق» می‌نویسند و «ورود به اتاق» را می‌زنند. همه باید در یک اتاق باشند و حداقل ۳ نفر لازم است.'],
+['میزبان','تنظیمات (دسته‌ها، تعداد جاسوس، زمان نوبت و بحث) و شروع بازی فقط دست میزبان است. هر تغییری که میزبان بدهد، روی گوشی همه دیده می‌شود.'],
+['نقش مخفی','با شروع بازی، نقشت را روی گوشی خودت می‌بینی. برای دیدن، کادر را لمس کن و بعد دوباره لمس کن تا پنهان شود. کلمه را فقط بازیکن‌های عادی می‌بینند.'],
+['نوبت‌ها','هر نفر به ترتیب یک جمله یا سؤال درباره‌ی کلمه می‌گوید، بدون اینکه خود کلمه را بگوید. جاسوس باید طوری حرف بزند که معلوم نشود کلمه را نمی‌داند. بعد از نوبت‌ها، بحث آزاد شروع می‌شود.'],
+['رأی‌گیری','همه مخفیانه به کسی که فکر می‌کنند جاسوس است رأی می‌دهند. اگر رأی‌ها مساوی شد، میزبان رأی‌گیری یا بحث را دوباره شروع می‌کند.'],
+['حدس و امتیاز','جاسوس هر لحظه می‌تواند «حدس کلمه» بزند. اگر جاسوس گرفتار شود هم یک فرصت حدس دارد. جاسوسی که فرار کند ۳ امتیاز می‌گیرد؛ اگر عادی‌ها جاسوس را پیدا کنند هر کدام ۲ امتیاز می‌گیرند.']
+];
+let tutI=-1;
+function tut(i){
+  let o=document.getElementById('tut');
+  if(i<0||i>=TUT.length){if(o)o.remove();ls.set('j_seen','1');return}
+  tutI=i;if(!o){o=document.createElement('div');o.id='tut';o.className='tutov';document.body.appendChild(o)}
+  const last=i===TUT.length-1;
+  o.innerHTML=`<div class="tutbox"><small class="muted">راهنما · ${i+1} از ${TUT.length}</small><h2>${TUT[i][0]}</h2><p>${TUT[i][1]}</p><div class="btns">${i>0?'<button data-t="prev">قبلی</button>':''}<button class="primary" data-t="${last?'close':'next'}">${last?'متوجه شدم':'بعدی'}</button></div><div class="btns"><button class="kick" data-t="close">بستن راهنما</button></div></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;tut(a==='next'?tutI+1:a==='prev'?tutI-1:-1)});
+if(!ls.get('j_seen'))tut(0);
+
 connect();
 
 </script></body></html>
+  
