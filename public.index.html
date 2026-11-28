@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111214"><title>جاسوس آنلاین</title>
+<style>
+
+:root{--bg:#101112;--panel:#1b1d20;--panel2:#24272a;--line:#373b40;--txt:#f2f3f4;--muted:#a4a9af;--accent:#e0e3e6}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#25282b 0,#101112 58%);color:var(--txt);font-family:Tahoma,Arial,sans-serif;min-height:100vh}.app{width:min(100%,680px);margin:auto;padding:16px;min-height:100vh;display:flex;flex-direction:column;gap:14px}header{display:flex;justify-content:space-between;align-items:center;padding:7px 2px 14px}.brand{font-size:23px;font-weight:900}.brand small{display:block;font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:4px;font-weight:400}.tag{border:1px solid var(--line);border-radius:99px;padding:7px 10px;color:var(--muted);font-size:11px}.card{background:linear-gradient(145deg,#1d2022,#17191b);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 12px 28px #0003;animation:up .22s ease}@keyframes up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}h1{font-size:24px;line-height:1.5;margin:0 0 8px}h2{font-size:19px;margin:0 0 10px}p{color:var(--muted);line-height:1.8;margin:6px 0}.muted{color:var(--muted);font-size:12px}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1;min-width:0}label{display:block;font-size:13px;color:#c4c8cc;margin:12px 0 6px}input,select,button{font:inherit}input,select{width:100%;background:#111315;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none}button{border:1px solid var(--line);background:#292c30;color:var(--txt);border-radius:13px;padding:12px 14px;cursor:pointer;transition:transform .12s,background .12s}button:active{transform:scale(.98)}button.primary{background:#e2e4e6;color:#111315;border-color:#e2e4e6;font-weight:800}button.ghost{background:transparent}button:disabled{opacity:.4;cursor:not-allowed}.btns{display:flex;gap:9px;margin-top:15px}.btns>*{flex:1}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.chip{border:1px solid var(--line);border-radius:99px;padding:8px 11px;font-size:12px;color:#c4c8cc;background:#17191b}.chip.active{background:#dfe2e4;color:#151719;border-color:#dfe2e4}.players{display:grid;gap:8px;margin-top:10px}.player{display:flex;gap:8px;align-items:center}.player span{width:27px;text-align:center;color:var(--muted);font-size:12px}.player input{flex:1}.player button{padding:10px 12px}.center{text-align:center}.big{font-size:36px;font-weight:900;letter-spacing:1px;margin:14px 0}.role{font-size:26px;font-weight:900;margin:12px 0}.secret{background:#111315;border:1px dashed #4a4e53;border-radius:16px;padding:24px;text-align:center;margin:15px 0}.word{font-size:30px;font-weight:900;margin:10px 0;overflow-wrap:anywhere}.timer{font-size:56px;font-weight:900;font-variant-numeric:tabular-nums;text-align:center;margin:12px 0}.progress{height:6px;background:#303337;border-radius:99px;overflow:hidden}.progress div{height:100%;background:#dfe2e4;width:100%;transition:width .25s}.votegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.vote{display:flex;align-items:center;justify-content:space-between;text-align:right}.vote.selected{border-color:#e1e4e6;background:#3a3d41}.vote small{color:var(--muted)}.scoreline{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #303337}.scoreline:last-child{border:0}.notice{padding:12px;border:1px solid #41454a;background:#151719;border-radius:12px;font-size:12px;line-height:1.8;color:#bfc4c9}.hidden{display:none!important}.foot{margin-top:auto;text-align:center;padding:10px;color:#747a80;font-size:10px;line-height:1.7}
+@media(max-width:390px){.app{padding:11px}.card{padding:15px}.timer{font-size:48px}.votegrid{grid-template-columns:1fr}}
+
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-left:8px}.dot.on{background:#7bd88f}.code{font-size:46px;font-weight:900;letter-spacing:8px;direction:ltr;margin:8px 0}.err{color:#ff9a9a;font-size:13px;min-height:18px}.tap{cursor:pointer;user-select:none}.chip[disabled]{opacity:.7;cursor:default}.kick{padding:6px 10px;font-size:12px;flex:0 0 auto}.scoreline span{display:flex;align-items:center}
+
+</style>
+</head>
+<body><div class="app">
+<header><div class="brand">جاسوس<small>بازی آنلاین</small></div><span class="tag" id="status">در حال اتصال…</span></header>
+<main id="main"></main>
+<div class="foot">برای بازی، همه باید با کد اتاق وارد شوند · نقش هر نفر فقط روی گوشی خودش دیده می‌شود</div>
+</div><script>
+'use strict';
+const $=id=>document.getElementById(id),main=$('main');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return localStorage.getItem(k)||''}catch(_){return''}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+let ws,S=null,CATS=[],recvAt=0,retry=0,ui={show:false,guessing:false,err:''};
+const setStatus=t=>{$('status').textContent=t};
+
+/* ---------- اتصال (همان آدرسی که صفحه از آن باز شده؛ خودکار وصل می‌شود) ---------- */
+function connect(){
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+  setStatus('در حال اتصال…');
+  ws.onopen=()=>{retry=0;setStatus('آنلاین');const tk=ls.get('j_token'),rc=ls.get('j_room');if(tk&&rc)send('resume',{token:tk,code:rc});else render()};
+  ws.onclose=()=>{setStatus('اتصال قطع شد؛ تلاش مجدد…');setTimeout(connect,Math.min(1000*2**retry++,8000))};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}onMsg(m)};
+}
+const send=(t,d)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(Object.assign({t},d||{})))};
+function onMsg(m){
+  if(m.t==='meta'){CATS=m.cats;if(!S)render()}
+  else if(m.t==='joined'){ls.set('j_token',m.token);ls.set('j_room',m.code);ui.err=''}
+  else if(m.t==='state'){
+    if(!S||S.phase!==m.s.phase||S.round!==m.s.round){ui.show=false;ui.guessing=false}
+    S=m.s;recvAt=Date.now();ui.err='';render();
+  }
+  else if(m.t==='nores'){ls.del('j_token');ls.del('j_room');S=null;render()}
+  else if(m.t==='error'){ui.err=m.msg;render()}
+}
+
+/* ---------- نمایش ---------- */
+function render(){
+  const keep={};main.querySelectorAll('input').forEach(i=>{keep[i.id]=[i.value,document.activeElement===i]});
+  main.innerHTML=!S?home():screens[S.phase]();
+  for(const id in keep){const el=$(id);if(el){el.value=keep[id][0];if(keep[id][1])el.focus()}}
+  tick();
+}
+const me=()=>S.players.find(p=>p.id===S.me),isHost=()=>me().host,nameOf=id=>{const p=S.players.find(x=>x.id===id);return p?esc(p.name):'—'};
+const errLine=()=>`<div class="err">${esc(ui.err)}</div>`;
+const plist=(kick)=>S.players.map(p=>`<div class="scoreline"><span><i class="dot ${p.on?'on':''}"></i>${esc(p.name)}${p.host?' <small class="muted">&nbsp;(میزبان)</small>':''}${p.id===S.me?' <small class="muted">&nbsp;(تو)</small>':''}</span>${kick&&!p.host&&p.id!==S.me?`<button class="kick" data-a="kick" data-id="${p.id}">حذف</button>`:`<b>${p.score}</b>`}</div>`).join('');
+const clock=()=>`<div class="timer" id="clock"></div><div class="progress"><div id="bar"></div></div>`;
+function roleCard(){
+  const r=S.role;if(!r)return'';
+  const body=!ui.show?'<div class="role">• • •</div>':r.spy?'<div class="role">شما جاسوس هستید</div><p>از صحبت‌ها کلمه را حدس بزن و لو نرو.</p>':`<div class="role">بازیکن عادی</div><div class="word">${esc(r.word)}</div><p>دسته: ${esc(r.category)}</p>`;
+  return `<div class="secret tap" data-a="toggle"><p>${ui.show?'نقش شما · برای پنهان کردن لمس کن':'نقش مخفی · برای دیدن لمس کن'}</p>${body}</div>`;
+}
+const guessBox=()=>`<label>کلمه را حدس بزن</label><input id="gi" maxlength="80" autocomplete="off"><div class="btns"><button class="primary" data-a="guess">ثبت حدس</button><button data-a="noguess">انصراف</button></div>`;
+const urlFor=c=>location.origin+'/?room='+c;
+function home(){
+  const q=new URLSearchParams(location.search).get('room')||'';
+  return `<section class="card"><h1>جاسوس آنلاین</h1><p>هر نفر با گوشی خودش وارد اتاق می‌شود.</p>
+  <label>اسم تو</label><input id="name" maxlength="20" value="${esc(ls.get('j_name'))}" autocomplete="off">${errLine()}
+  <div class="btns"><button class="primary" data-a="create">ساخت اتاق جدید</button></div>
+  <label>یا کد اتاق را وارد کن</label><div class="row"><input id="code" maxlength="4" value="${esc(q.toUpperCase())}" style="direction:ltr;text-transform:uppercase;letter-spacing:6px;text-align:center" autocomplete="off"><button data-a="join">ورود</button></div></section>`;
+}
+const screens={
+  lobby(){
+    const H=isHost(),st=S.settings;
+    const chips=CATS.map(c=>`<button class="chip${st.cats.includes(c)?' active':''}" ${H?`data-a="cat" data-c="${esc(c)}"`:'disabled'}>${esc(c)}</button>`).join('');
+    const sel=(id,opts,cur)=>`<select id="${id}" ${H?'':'disabled'}>${opts.map(([v,l])=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${l}</option>`).join('')}</select>`;
+    return `<section class="card center"><p>کد اتاق را به دوستانت بده</p><div class="code">${S.code}</div><div class="btns"><button data-a="copy">کپی لینک دعوت</button><button data-a="leave">خروج</button></div></section>
+    <section class="card"><h2>بازیکن‌ها (${S.players.length})</h2>${plist(H)}
+    <label>دسته‌های کلمه</label><div class="chips">${chips}</div>
+    <div class="row"><div><label>تعداد جاسوس</label>${sel('spy',[['auto','خودکار'],[1,'۱'],[2,'۲'],[3,'۳']],st.spies)}</div><div><label>بحث آزاد</label>${sel('time',[[45,'۴۵ ثانیه'],[60,'۱ دقیقه'],[90,'۱:۳۰'],[120,'۲ دقیقه'],[180,'۳ دقیقه']],st.time)}</div></div>
+    <div class="row"><div><label>زمان هر نوبت</label>${sel('turn',[[15,'۱۵ ثانیه'],[20,'۲۰ ثانیه'],[30,'۳۰ ثانیه'],[45,'۴۵ ثانیه']],st.turn)}</div><div><label>تعداد دور نوبت</label>${sel('laps',[[1,'۱ دور'],[2,'۲ دور'],[3,'۳ دور']],st.laps)}</div></div>
+    <p class="muted">بعد از دورهای نوبتی، بحث آزاد (زمان بالا) و بعد رأی‌گیری.</p>
+    ${S.notice?`<div class="notice" style="margin-top:12px">${esc(S.notice)}</div>`:''}
+    ${H?`<div class="btns"><button class="primary" data-a="start" ${S.players.length<3?'disabled':''}>شروع بازی (حداقل ۳ نفر)</button></div>`:'<p class="center muted">منتظر میزبان برای شروع…</p>'}</section>`;
+  },
+  reveal(){
+    return `<section class="card center"><p>راند ${S.round}</p><h1>نقشت را ببین</h1>${roleCard()}<p>نفر اول بحث: <b style="color:var(--txt)">${nameOf(S.starter)}</b></p>
+    ${isHost()?'<div class="btns"><button class="primary" data-a="begin">همه دیدند؛ شروع نوبت‌ها</button></div>':'<p class="muted">وقتی همه نقش را دیدند، میزبان نوبت‌ها را شروع می‌کند.</p>'}</section>`;
+  },
+  turns(){
+    const T=S.turn,mine=T.speaker===S.me,r=S.role,sp=r&&r.spy;
+    return `<section class="card center"><p>نوبت صحبت · دور ${T.lap} از ${T.laps}</p><h1>${mine?'نوبت توست':'نوبت '+nameOf(T.speaker)}</h1>
+    <p>${mine?'یک جمله یا سؤال درباره کلمه بگو، بدون اینکه خود کلمه را بگویی.':'به حرف او دقیق گوش بده.'}</p>${clock()}
+    <div class="chips">${T.order.map(id=>`<button class="chip${id===T.speaker?' active':''}" disabled>${nameOf(id)}</button>`).join('')}</div>${roleCard()}
+    ${ui.guessing&&sp?guessBox():''}
+    <div class="btns">${mine||isHost()?`<button class="primary" data-a="next_turn">${mine?'تمام شد':'رد کردن نوبت'}</button>`:''}${sp&&!ui.guessing?'<button data-a="openguess">حدس کلمه</button>':''}${isHost()?'<button data-a="vote_now">رفتن به رأی‌گیری</button>':''}</div></section>`;
+  },
+  discuss(){
+    const r=S.role;
+    return `<section class="card center"><p>زمان بحث · راند ${S.round} · نفر اول: ${nameOf(S.starter)}</p>${clock()}${roleCard()}
+    ${ui.guessing&&r&&r.spy?`<label>کلمه را حدس بزن</label><input id="gi" maxlength="80" autocomplete="off"><div class="btns"><button class="primary" data-a="guess">ثبت حدس</button><button data-a="noguess">انصراف</button></div>`:''}
+    <div class="btns">${r&&r.spy&&!ui.guessing?'<button data-a="openguess">حدس کلمه</button>':''}${isHost()?'<button class="primary" data-a="vote_now">رفتن به رأی‌گیری</button>':''}</div></section>`;
+  },
+  vote(){
+    const voted=S.players.find(p=>p.id===S.me).voted;
+    const opts=S.players.filter(p=>p.id!==S.me).map(p=>`<button class="vote${S.myVote===p.id?' selected':''}" data-a="vote" data-id="${p.id}" ${voted?'disabled':''}><span>${esc(p.name)}</span><small>${p.voted?'رأی داده':''}</small></button>`).join('');
+    return `<section class="card"><p>رأی‌گیری مخفی</p><h1>جاسوس کیست؟</h1>${clock()}<div class="votegrid">${opts}</div>
+    <p class="muted center">${voted?'رأی تو ثبت شد؛ منتظر بقیه…':'به یک نفر رأی بده.'} (${S.players.filter(p=>p.voted).length}/${S.players.length})</p></section>`;
+  },
+  tie(){
+    return `<section class="card"><h1>رأی مساوی شد</h1><p>هیچ‌کس حذف نمی‌شود.</p>${S.players.map(p=>`<div class="scoreline"><span>${esc(p.name)}</span><b>${S.counts[p.id]||0} رأی</b></div>`).join('')}
+    ${isHost()?'<div class="btns"><button class="primary" data-a="revote">رأی‌گیری دوباره</button><button data-a="rediscuss">بحث بیشتر</button></div>':'<p class="muted center">منتظر تصمیم میزبان…</p>'}</section>`;
+  },
+  guess(){
+    const spy=S.role&&S.role.spy;
+    return `<section class="card center"><h1>${nameOf(S.caughtId)} جاسوس بود</h1>${clock()}
+    ${spy?`<p>یک فرصت داری؛ کلمه را درست حدس بزن.</p><input id="gi" maxlength="80" autocomplete="off"><div class="btns"><button class="primary" data-a="guess">ثبت حدس</button></div>`:'<p>جاسوس دارد کلمه را حدس می‌زند…</p>'}</section>`;
+  },
+  result(){
+    const R=S.result;
+    return `<section class="card center"><h1>${esc(R.title)}</h1><p>${R.innocent?esc(R.innocent)+' بی‌گناه بود. ':''}${R.winner==='spy'?'جاسوس‌ها':'بازیکنان عادی'} این راند را بردند (+${R.pts}).</p>
+    <div class="secret"><p>کلمه مخفی</p><div class="word">${esc(R.word)}</div><p>دسته: ${esc(R.category)}</p><p>جاسوس‌ها: ${R.spies.map(esc).join('، ')}</p></div>
+    <h2>جدول امتیاز</h2>${plist(false)}
+    ${isHost()?'<div class="btns"><button class="primary" data-a="start">راند بعد</button><button data-a="lobby">تنظیمات</button></div>':'<p class="muted">منتظر میزبان…</p>'}</section>`;
+  }
+};
+
+/* ---------- رویدادها ---------- */
+main.onclick=e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
+  if(a==='create'||a==='join'){const n=$('name').value.trim();ls.set('j_name',n);send(a,{name:n,code:a==='join'?$('code').value:undefined});return}
+  if(a==='cat'){const c=b.dataset.c,s=S.settings;const cats=s.cats.includes(c)?s.cats.filter(x=>x!==c):[...s.cats,c];if(cats.length)send('settings',Object.assign({},s,{cats}));return}
+  if(a==='toggle'){ui.show=!ui.show;render();return}
+  if(a==='copy'){const u=urlFor(S.code);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>setStatus('لینک کپی شد'),()=>prompt('لینک را کپی کن',u));return}
+  if(a==='openguess'){ui.guessing=true;render();return}
+  if(a==='noguess'){ui.guessing=false;render();return}
+  if(a==='guess'){send('guess',{text:$('gi').value});return}
+  if(a==='vote'){S.myVote=b.dataset.id;send('vote',{target:b.dataset.id});render();return}
+  if(a==='kick'){send('kick',{id:b.dataset.id});return}
+  if(a==='leave'&&!confirm('از اتاق خارج می‌شوی؟'))return;
+  send(a);
+};
+main.onchange=e=>{if(!S||!isHost()||!['spy','time','turn','laps'].includes(e.target.id))return;send('settings',{cats:S.settings.cats,spies:$('spy').value,time:$('time').value,turn:$('turn').value,laps:$('laps').value})};
+main.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gi')send('guess',{text:e.target.value})});
+
+/* تایمر: از «زمان باقی‌مانده» سرور محاسبه می‌شود، پس بین گوشی‌ها هماهنگ است */
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function tick(){
+  const c=$('clock');if(!c||!S||S.left==null)return;
+  const rem=Math.max(0,S.left-(Date.now()-recvAt));c.textContent=fmt(Math.ceil(rem/1000));
+  const bar=$('bar');if(bar)bar.style.width=(S.total?rem/S.total*100:0)+'%';
+}
+setInterval(tick,250);
+connect();
+
+</script></body></html>
