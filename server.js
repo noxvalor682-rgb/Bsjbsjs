@@ -36,7 +36,7 @@ const rid=()=>crypto.randomBytes(12).toString('hex');
 function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let c;do{c=Array.from({length:4},()=>A[crypto.randomInt(A.length)]).join('')}while(rooms.has(c));return c}
 const cleanName=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,20);
 const defCats=()=>{const p=["فوتبال", "فیلم و سریال", "بازی و گیم", "غذا", "حیوانات"].filter(c=>BANK[c]);return p.length?p:Object.keys(BANK).slice(0,3)};
-function newRoom(){const r={code:newCode(),players:[],phase:'lobby',settings:{cats:defCats(),spies:'auto',time:60,turn:20,laps:2},used:new Set(),round:0,word:'',category:'',spyIds:[],starter:null,order:[],turnIdx:0,votes:{},counts:null,caughtId:null,result:null,endAt:0,total:0,timer:null,expire:0,notice:''};rooms.set(r.code,r);return r}
+function newRoom(){const r={code:newCode(),players:[],phase:'lobby',settings:{cats:defCats(),spies:'auto',time:60,turn:20,laps:2},used:new Set(),round:0,word:'',category:'',spyIds:[],ver:0,starter:null,order:[],turnIdx:0,votes:{},counts:null,caughtId:null,result:null,endAt:0,total:0,timer:null,expire:0,notice:''};rooms.set(r.code,r);return r}
 function newPlayer(name,host){return{id:rid().slice(0,8),token:rid(),name,ws:null,connected:false,score:0,host,rm:null}}
 const send=(ws,o)=>{if(ws&&ws.readyState===1)try{ws.send(JSON.stringify(o))}catch(_){}};
 const byId=(r,id)=>r.players.find(p=>p.id===id);
@@ -44,7 +44,7 @@ function setT(r,ms,fn){clearTimeout(r.timer);r.timer=null;if(ms>0){r.endAt=Date.
 function ensureHost(r){if(!r.players.some(p=>p.host&&p.connected)){const n=r.players.find(p=>p.connected);if(n){r.players.forEach(p=>p.host=false);n.host=true}}}
 
 function view(r,p){
-  const v={code:r.code,phase:r.phase,me:p.id,round:r.round,settings:r.settings,notice:r.notice,
+  const v={ver:r.ver,code:r.code,phase:r.phase,me:p.id,round:r.round,settings:r.settings,notice:r.notice,
     players:r.players.map(q=>({id:q.id,name:q.name,host:q.host,on:q.connected,score:q.score,voted:r.phase==='vote'?(q.id in r.votes):undefined})),
     left:r.endAt?Math.max(0,r.endAt-Date.now()):null,total:r.total};
   if(r.phase==='turns')v.turn={speaker:curSpeaker(r),order:r.order,lap:Math.floor(r.turnIdx/r.order.length)+1,laps:r.settings.laps};
@@ -58,7 +58,7 @@ function view(r,p){
   if(r.phase==='result')v.result=r.result;
   return v;
 }
-function bcast(r){r.players.forEach(p=>{if(p.connected)send(p.ws,{t:'state',s:view(r,p)})})}
+function bcast(r){r.ver++;r.players.forEach(p=>{if(p.connected)send(p.ws,{t:'state',s:view(r,p)})})}
 
 function startRound(r){
   r.players=r.players.filter(p=>p.connected);
@@ -137,6 +137,7 @@ function entry(ws,m){
 }
 function handle(ws,m){
   if(!m||typeof m.t!=='string')return;
+  if(m.t==='ping'){send(ws,{t:'pong'});const k=ws.ctx;if(k&&Number(m.ver)!==k.room.ver)send(ws,{t:'state',s:view(k.room,k.player)});return}
   if(m.t==='create'||m.t==='join'||m.t==='resume')return entry(ws,m);
   const c=ws.ctx;if(!c)return;const r=c.room,p=c.player,H=p.host;
   switch(m.t){
@@ -149,7 +150,12 @@ function handle(ws,m){
       if([1,2,3].includes(Number(m.laps)))r.settings.laps=Number(m.laps);break;
     case'start':if(!H||(r.phase!=='lobby'&&r.phase!=='result'))return;startRound(r);break;
     case'begin':if(!H||r.phase!=='reveal')return;startTurns(r);break;
-    case'next_turn':if(r.phase!=='turns'||!(H||curSpeaker(r)===p.id))return;nextTurn(r);break;
+    case'next_turn':if(r.phase!=='turns'||!H)return;nextTurn(r);break;
+    case'react':{ // واکنش زنده؛ وضعیت بازی را تغییر نمی‌دهد
+      if(r.phase!=='turns'&&r.phase!=='discuss')return;const id=Number(m.id),now=Date.now();
+      if(!(id>=0&&id<50)||now-(p.lastReact||0)<300)return;p.lastReact=now;
+      const to=r.phase==='turns'?curSpeaker(r):null;
+      r.players.forEach(q=>{if(q.connected)send(q.ws,{t:'react',id,from:p.id,to})});return}
     case'vote_now':if(!H||(r.phase!=='discuss'&&r.phase!=='turns'))return;return goVote(r);
     case'vote':if(r.phase!=='vote'||!byId(r,m.target)||m.target===p.id)return;r.votes[p.id]=m.target;if(allVoted(r))return resolveVote(r);break;
     case'revote':if(!H||r.phase!=='tie')return;return goVote(r);
@@ -183,3 +189,4 @@ wss.on('connection',ws=>{
 setInterval(()=>{wss.clients.forEach(ws=>{ws.msgs=0;if(!ws.alive)return ws.terminate();ws.alive=false;try{ws.ping()}catch(_){}})},10000);
 setInterval(()=>{const n=Date.now();rooms.forEach((r,k)=>{if(r.expire&&n>r.expire){clearTimeout(r.timer);rooms.delete(k)}})},60000);
 server.listen(PORT,'0.0.0.0',()=>console.log('Jasoos listening on '+PORT));
+                      
