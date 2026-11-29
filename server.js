@@ -189,4 +189,3 @@ wss.on('connection',ws=>{
 setInterval(()=>{wss.clients.forEach(ws=>{ws.msgs=0;if(!ws.alive)return ws.terminate();ws.alive=false;try{ws.ping()}catch(_){}})},10000);
 setInterval(()=>{const n=Date.now();rooms.forEach((r,k)=>{if(r.expire&&n>r.expire){clearTimeout(r.timer);rooms.delete(k)}})},60000);
 server.listen(PORT,'0.0.0.0',()=>console.log('Jasoos listening on '+PORT));
-                      
