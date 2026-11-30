@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111214"><title>جاسوس آنلاین</title>
 <style>
 
@@ -31,170 +31,267 @@
 #rxpanel{position:fixed;left:0;right:0;bottom:0;z-index:44;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:12px 10px 84px;max-height:46vh;overflow:auto}
 .rxgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.rxgrid button{font-size:25px;padding:6px 0;background:transparent;border:0;border-radius:10px}.rxgrid button:active{background:var(--panel2);transform:scale(1.25)}
 @media(max-width:390px){.rxgrid{grid-template-columns:repeat(7,1fr)}}
+
+[hidden]{display:none!important}
+.app{padding-bottom:92px}.hl{color:var(--txt)}
+.hdr{display:flex;align-items:center;gap:8px}
+.ib{width:38px;height:38px;padding:0;border-radius:50%;font-size:17px;flex:0 0 auto}
+.tag.ok{color:#8fe0a0;border-color:#2f5a3a}
+.pl{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #2a2d31}.pl:last-child{border:0}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;flex:0 0 auto}
+.pn{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pn small{color:var(--muted);font-size:11px}
+.sc{display:flex;align-items:center;gap:6px;font-size:16px}.delta{font-style:normal;color:#8fe0a0;font-size:13px;animation:pop .5s ease}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.acts{display:flex;gap:6px}.mini{padding:5px 9px;font-size:12px;border-radius:10px}.bad{color:#ff9a9a}
+.bigemoji{font-size:54px;animation:pop .5s ease}
+.timer.low{color:#ff8a8a;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.5}}
+.spk{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0}.spk .av{width:56px;height:56px;font-size:24px}
+.secret.shown{animation:flip .4s ease}@keyframes flip{from{transform:rotateX(90deg)}to{transform:none}}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 16px;border-radius:99px;z-index:60;font-size:13px}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:48;display:flex;align-items:flex-end;justify-content:center}
+.sheetbox{width:min(100%,680px);background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:16px 16px 24px;max-height:82vh;overflow:auto;animation:up .2s ease}
+.hostbar{position:sticky;bottom:10px;z-index:30;box-shadow:0 10px 34px #000b;border-color:#4a4f56;padding:12px 14px}.hostbar .btns{margin-top:8px}.hostbar .mini{margin-top:8px;width:100%}
+#rxbtn{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+.cf{position:absolute;top:-40px;animation:fall 3.2s linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:16px 0}.pod{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}.pod b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pod span{font-size:12px;color:var(--muted)}
+.pod .blk{width:100%;border-radius:12px 12px 0 0;display:grid;place-items:center;font-size:28px;background:var(--panel2);animation:grow .9s ease backwards}
+.p0 .blk{height:110px}.p1 .blk{height:80px}.p2 .blk{height:60px}@keyframes grow{from{height:0}}.pav .av{width:52px;height:52px;font-size:22px}
+.award{display:flex;gap:12px;align-items:center;text-align:right;padding:8px 0;border-bottom:1px solid #2a2d31}.award span{font-size:28px}.award small{display:block;color:var(--muted)}
 </style>
 </head>
 <body><div class="app">
-<header><div class="brand">جاسوس<small>بازی آنلاین</small></div><button class="kick" onclick="tut(0)">راهنما</button> <span class="tag" id="status">در حال اتصال…</span></header>
+<header><div class="brand">جاسوس<small>بازی آنلاین</small></div><div class="hdr"><button class="ib" id="menuBtn" data-a="menu" aria-label="جدول امتیاز" hidden>🏆</button><button class="ib" data-a="help" aria-label="راهنما">❓</button><span class="tag" id="status">در حال اتصال…</span></div></header>
 <main id="main"></main>
-<div class="foot">برای بازی، همه باید با کد اتاق وارد شوند · نقش هر نفر فقط روی گوشی خودش دیده می‌شود</div>
 </div><script>
 'use strict';
 const $=id=>document.getElementById(id),main=$('main');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ls={get(k){try{return localStorage.getItem(k)||''}catch(_){return''}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
-const ss={get(k){try{return sessionStorage.getItem(k)||''}catch(_){return''}},set(k,v){try{sessionStorage.setItem(k,v)}catch(_){}},del(k){try{sessionStorage.removeItem(k)}catch(_){}}};
-let ws,S=null,CATS=[],recvAt=0,retry=0,ui={show:false,guessing:false,err:''};
-const setStatus=t=>{$('status').textContent=t};
+const mkStore=n=>({get(x){try{return window[n].getItem(x)||''}catch(_){return''}},set(x,v){try{window[n].setItem(x,v)}catch(_){}},del(x){try{window[n].removeItem(x)}catch(_){}}});
+const ls=mkStore('localStorage'),ss=mkStore('sessionStorage');
+let ws=null,S=null,CATS=[],recvAt=0,retry=0,rt=null,lastMsg=Date.now(),hiddenAt=0;
+const ui={show:false,guessing:false,err:'',rx:false,menu:false};
+const setStatus=(t,ok)=>{const e=$('status');e.textContent=t;e.className='tag'+(ok?' ok':'')};
+const send=(t,d)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(Object.assign({t},d||{})))};
+function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2000)}
 
-/* ---------- اتصال (همان آدرسی که صفحه از آن باز شده؛ خودکار وصل می‌شود) ---------- */
-let rt=null,lastMsg=Date.now(),hiddenAt=0;
+/* ---------- اتصال و همگام‌سازی ---------- */
 function connect(){
   clearTimeout(rt);
   if(ws){const o=ws;o.onopen=o.onclose=o.onmessage=null;try{o.close()}catch(_){}}
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
   setStatus('در حال اتصال…');lastMsg=Date.now();
-  ws.onopen=()=>{retry=0;lastMsg=Date.now();setStatus('آنلاین');const q=(new URLSearchParams(location.search).get('room')||'').toUpperCase();let tk=ss.get('j_token'),rc=ss.get('j_room');if(q&&rc&&q!==rc){ss.del('j_token');ss.del('j_room');tk=rc=''}if(tk&&rc)send('resume',{token:tk,code:rc});else render()};
-  ws.onclose=()=>{setStatus('اتصال قطع شد؛ تلاش مجدد…');clearTimeout(rt);rt=setTimeout(connect,Math.min(1000*2**retry++,6000))};
+  ws.onopen=()=>{retry=0;lastMsg=Date.now();setStatus('آنلاین',true);
+    const q=(new URLSearchParams(location.search).get('room')||'').toUpperCase();let tk=ss.get('j_token'),rc=ss.get('j_room');
+    if(q&&rc&&q!==rc){ss.del('j_token');ss.del('j_room');tk=rc=''}
+    if(tk&&rc)send('resume',{token:tk,code:rc});else render()};
+  ws.onclose=()=>{setStatus('قطع شد؛ در حال اتصال مجدد…');clearTimeout(rt);rt=setTimeout(connect,Math.min(1000*2**retry++,6000))};
   ws.onmessage=e=>{lastMsg=Date.now();let m;try{m=JSON.parse(e.data)}catch(_){return}onMsg(m)};
 }
-/* ضربان: هر ۸ ثانیه به سرور می‌گوییم «زنده‌ام + آخرین نسخه‌ای که دیدم». اگر چیزی از دست رفته باشد، سرور وضعیت تازه را می‌فرستد. اگر ۲۰ ثانیه هیچ جوابی نیامد، اتصال از نو ساخته می‌شود. */
+/* ضربان: هر ۸ ثانیه «زنده‌ام + آخرین نسخه‌ای که دیدم»؛ اگر چیزی جا مانده باشد سرور وضعیت تازه می‌فرستد */
 setInterval(()=>{if(ws&&ws.readyState===1){send('ping',{ver:S?S.ver:0});if(Date.now()-lastMsg>20000)connect()}},8000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now()}else if(Date.now()-hiddenAt>3000||!ws||ws.readyState!==1)connect()});
-window.addEventListener('online',connect);window.addEventListener('pageshow',e=>{if(e.persisted)connect()});
-const send=(t,d)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(Object.assign({t},d||{})))};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(Date.now()-hiddenAt>3000||!ws||ws.readyState!==1)connect()});
+window.addEventListener('online',connect);
+window.addEventListener('pageshow',e=>{if(e.persisted)connect()});
 function onMsg(m){
   if(m.t==='meta'){CATS=m.cats;if(!S)render()}
   else if(m.t==='joined'){ss.set('j_token',m.token);ss.set('j_room',m.code);ui.err=''}
   else if(m.t==='state'){
     if(!S||S.phase!==m.s.phase||S.round!==m.s.round){ui.show=false;ui.guessing=false}
-    S=m.s;recvAt=Date.now();ui.err='';render();
+    const prev=S;S=m.s;recvAt=Date.now();ui.err='';render();
+    if(!prev||prev.phase!==S.phase||(S.phase==='turns'&&prev.turn&&prev.turn.speaker!==S.turn.speaker))cue();
   }
   else if(m.t==='react')showReact(m)
-  else if(m.t==='nores'){ss.del('j_token');ss.del('j_room');S=null;render()}
+  else if(m.t==='nores'||m.t==='kicked'){ss.del('j_token');ss.del('j_room');if(m.t==='kicked')ui.err='از اتاق حذف شدی';S=null;ui.menu=false;render()}
   else if(m.t==='error'){ui.err=m.msg;render()}
 }
 
-/* ---------- نمایش ---------- */
-function render(){
-  const keep={};main.querySelectorAll('input').forEach(i=>{keep[i.id]=[i.value,document.activeElement===i]});
-  const hb=S&&isHost()&&['reveal','turns','discuss','vote','tie','guess'].includes(S.phase)?'<div class="btns" style="margin-top:12px"><button class="kick" data-a="lobby">میزبان: لغو راند و بازگشت به لابی</button></div>':'';
-  main.innerHTML=(!S?home():screens[S.phase]())+hb;
-  for(const id in keep){const el=$(id);if(el){el.value=keep[id][0];if(keep[id][1])el.focus()}}
-  tick();updRx();
+/* ---------- صدا، لرزش و جشن ---------- */
+let actx=null,lastSec=-1;const muted=()=>ls.get('j_mute')==='1';
+const AC=window.AudioContext||window.webkitAudioContext;
+document.addEventListener('pointerdown',()=>{try{if(AC&&!actx)actx=new AC();if(actx&&actx.state==='suspended')actx.resume()}catch(_){}});
+function beep(f,d){if(muted()||!actx)return;try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d);o.stop(actx.currentTime+d)}catch(_){}}
+const buzz=p=>{try{if(!muted()&&navigator.vibrate)navigator.vibrate(p)}catch(_){}};
+function confetti(){const E=['🎉','🎊','✨','⭐','🥳','🏆'];for(let i=0;i<36;i++){const el=document.createElement('div');el.className='cf';el.textContent=E[i%6];el.style.left=Math.random()*96+'%';el.style.animationDelay=Math.random()*1.2+'s';el.style.fontSize=(18+Math.random()*20)+'px';el.addEventListener('animationend',()=>el.remove());rxl.appendChild(el)}}
+function cue(){
+  if(S.phase==='turns'&&S.turn.speaker===S.me){beep(880,.2);setTimeout(()=>beep(1320,.25),200);buzz([120,60,120])}
+  else if(S.phase==='vote')beep(660,.2);
+  else if(S.phase==='result'){beep(523,.2);setTimeout(()=>beep(784,.3),180)}
+  else if(S.phase==='final'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25),i*160));confetti();buzz([80,40,80,40,200])}
 }
-const me=()=>S.players.find(p=>p.id===S.me),isHost=()=>me().host,nameOf=id=>{const p=S.players.find(x=>x.id===id);return p?esc(p.name):'—'};
-const errLine=()=>`<div class="err">${esc(ui.err)}</div>`;
-const plist=(kick)=>S.players.map(p=>`<div class="scoreline"><span><i class="dot ${p.on?'on':''}"></i>${esc(p.name)}${p.host?' <small class="muted">&nbsp;(میزبان)</small>':''}${p.id===S.me?' <small class="muted">&nbsp;(تو)</small>':''}</span>${kick&&!p.host&&p.id!==S.me?`<button class="kick" data-a="kick" data-id="${p.id}">حذف</button>`:`<b>${p.score}</b>`}</div>`).join('');
+
+/* ---------- ابزارهای نمایش ---------- */
+const me=()=>S.players.find(p=>p.id===S.me)||{};
+const isHost=()=>!!me().host;
+const pn=id=>{const p=S.players.find(x=>x.id===id);return p?esc(p.name):'—'};
+const hue=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))%360;return h};
+const av=p=>`<i class="av" style="background:hsl(${hue(p.id)} 50% 38%)">${esc([...p.name][0]||'?')}</i>`;
+function rows(o){
+  const L=o.sort?[...S.players].sort((a,b)=>b.score-a.score):S.players;
+  return L.map((p,i)=>{
+    const medal=o.sort&&p.score>0?(['🥇','🥈','🥉'][i]||''):'';
+    const d=o.delta&&p.delta?`<em class="delta">+${p.delta}</em>`:'';
+    const act=o.manage&&p.id!==S.me?`<span class="acts">${p.on?`<button class="mini" data-a="mkhost" data-id="${p.id}">👑 میزبان</button>`:''}<button class="mini bad" data-a="kick" data-id="${p.id}">حذف</button></span>`:'';
+    return `<div class="pl">${av(p)}<span class="pn"><b>${esc(p.name)}</b>${p.host?'<small>👑 میزبان</small>':''}${p.id===S.me?'<small>(تو)</small>':''}<i class="dot ${p.on?'on':''}"></i></span>${act}<span class="sc">${medal}${d}<b>${p.score}</b></span></div>`}).join('');
+}
 const clock=()=>`<div class="timer" id="clock"></div><div class="progress"><div id="bar"></div></div>`;
 function roleCard(){
-  const r=S.role;if(!r)return'';
-  const body=!ui.show?'<div class="role">• • •</div>':r.spy?'<div class="role">شما جاسوس هستید</div><p>از صحبت‌ها کلمه را حدس بزن و لو نرو.</p>':`<div class="role">بازیکن عادی</div><div class="word">${esc(r.word)}</div><p>دسته: ${esc(r.category)}</p>`;
-  return `<div class="secret tap" data-a="toggle"><p>${ui.show?'نقش شما · برای پنهان کردن لمس کن':'نقش مخفی · برای دیدن لمس کن'}</p>${body}</div>`;
+  const r=S.role;if(!r)return'<div class="notice">تو در این راند بازی نمی‌کنی؛ راند بعد وارد می‌شوی.</div>';
+  const body=!ui.show?'<div class="role">• • •</div>':r.spy?'<div class="role">شما جاسوس هستید</div><p>از حرف‌های بقیه کلمه را حدس بزن و لو نرو.</p>':`<div class="role">بازیکن عادی</div><div class="word">${esc(r.word)}</div><p>دسته: ${esc(r.category)}</p>`;
+  return `<div class="secret tap${ui.show?' shown':''}" data-a="toggle"><p>${ui.show?'نقش شما · برای پنهان کردن لمس کن':'نقش مخفی · برای دیدن لمس کن'}</p>${body}</div>`;
 }
-const guessBox=()=>`<label>کلمه را حدس بزن</label><input id="gi" maxlength="80" autocomplete="off"><div class="btns"><button class="primary" data-a="guess">ثبت حدس</button><button data-a="noguess">انصراف</button></div>`;
-const urlFor=c=>location.origin+'/?room='+c;
+const guessBox=(skip)=>`<label>کلمه را حدس بزن</label><input id="gi" maxlength="60" autocomplete="off"><div class="btns"><button class="primary" data-a="guess">ثبت حدس</button>${skip?'<button data-a="noguess">انصراف</button>':''}</div>`;
+
+/* ---------- صفحه‌ها ---------- */
 function home(){
   const q=new URLSearchParams(location.search).get('room')||'';
-  return `<section class="card"><h1>جاسوس آنلاین</h1><p>هر نفر با گوشی خودش وارد یک اتاق مشترک می‌شود. یک نفر اتاق می‌سازد و کد ۴ حرفی را به بقیه می‌دهد؛ بقیه فقط باید <b style="color:var(--txt)">همان کد</b> را وارد کنند.</p>
+  return `<section class="card"><h1>جاسوس آنلاین</h1><p>هر نفر با گوشی خودش وارد یک اتاق مشترک می‌شود. یک نفر اتاق می‌سازد و کد ۴ حرفی را به بقیه می‌دهد؛ بقیه همان کد را وارد می‌کنند.</p>
   <label>اسم تو</label><input id="name" maxlength="20" value="${esc(ls.get('j_name'))}" autocomplete="off">
-  <label>کد اتاق دوستت را وارد کن</label><div class="row"><input id="code" maxlength="4" value="${esc(q.toUpperCase())}" placeholder="مثلاً ABCD" style="direction:ltr;text-transform:uppercase;letter-spacing:6px;text-align:center" autocomplete="off"><button class="primary" data-a="join">ورود به اتاق</button></div>${errLine()}
-  <p class="center muted">— کد نداری؟ خودت میزبان شو —</p>
-  <div class="btns"><button data-a="create">ساخت اتاق جدید (من میزبانم)</button></div>
-  <div class="btns"><button onclick="tut(0)">راهنمای بازی</button></div></section>`;
+  <label>کد اتاق</label><div class="row"><input id="code" maxlength="4" value="${esc(q.toUpperCase())}" placeholder="مثلاً ABCD" style="direction:ltr;text-transform:uppercase;letter-spacing:6px;text-align:center" autocomplete="off"><button class="primary" data-a="join">ورود به اتاق</button></div>
+  <div class="err">${esc(ui.err)}</div><p class="center muted">— کد نداری؟ خودت میزبان شو —</p>
+  <div class="btns"><button data-a="create">ساخت اتاق جدید</button></div></section>`;
+}
+function hostbar(){
+  if(!S||!isHost()||S.phase==='lobby')return'';
+  const P=S.phase,b=(a,t,p)=>`<button class="${p?'primary':''}" data-a="${a}">${t}</button>`;let btns='';
+  switch(P){
+    case'reveal':btns=b('begin','شروع نوبت‌ها',1);break;
+    case'turns':btns=b('next_turn','نفر بعدی',1)+b('vote_now','رأی‌گیری');break;
+    case'discuss':btns=b('vote_now','رفتن به رأی‌گیری',1);break;
+    case'vote':btns=b('end_vote','پایان رأی‌گیری',1);break;
+    case'tie':btns=b('revote','رأی‌گیری دوباره',1)+b('rediscuss','بحث بیشتر');break;
+    case'guess':btns=b('skip_guess','رد کردن حدس');break;
+    case'result':btns=S.showScores?b('start','راند بعد',1)+b('finish','پایان بازی')+b('lobby','تنظیمات'):b('show_scores','نمایش امتیازها',1);break;
+    case'final':btns=b('newgame','بازی جدید',1)+b('lobby','بازگشت به لابی');break;
+  }
+  const cancel=['reveal','turns','discuss','vote','tie','guess'].includes(P)?'<button class="mini bad" data-a="lobby">لغو راند</button>':'';
+  return `<section class="card hostbar"><small class="muted">👑 کنترل میزبان · میزبان هم مثل بقیه بازی می‌کند</small><div class="btns">${btns}</div>${cancel}</section>`;
 }
 const screens={
   lobby(){
-    const H=isHost(),st=S.settings;
-    const chips=CATS.map(c=>`<button class="chip${st.cats.includes(c)?' active':''}" ${H?`data-a="cat" data-c="${esc(c)}"`:'disabled'}>${esc(c)}</button>`).join('');
-    const sel=(id,opts,cur)=>`<select id="${id}" ${H?'':'disabled'}>${opts.map(([v,l])=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${l}</option>`).join('')}</select>`;
-    return `<section class="card center"><p>این کد را به دوستانت بده تا در صفحه‌ی اصلی بزنند «ورود به اتاق». اگر خودت جای دیگری افتادی، «خروج» را بزن.</p><div class="code">${S.code}</div><div class="btns"><button data-a="copy">کپی لینک دعوت</button><button data-a="leave">خروج</button></div></section>
-    <section class="card"><h2>بازیکن‌ها (${S.players.length})</h2>${plist(H)}<div class="notice" style="margin-top:10px">${H?'تو میزبانی: فقط تو می‌توانی تنظیمات را عوض کنی و بازی را شروع کنی. هر تغییری که بدهی، همین الان برای همه نمایش داده می‌شود.':'میزبان تنظیمات را انجام می‌دهد و تغییرها اینجا زنده نمایش داده می‌شود. فقط میزبان می‌تواند بازی را شروع کند.'}</div>
-    <label>دسته‌های کلمه</label><div class="chips">${chips}</div>
-    <div class="row"><div><label>تعداد جاسوس</label>${sel('spy',[['auto','خودکار'],[1,'۱'],[2,'۲'],[3,'۳']],st.spies)}</div><div><label>بحث آزاد</label>${sel('time',[[45,'۴۵ ثانیه'],[60,'۱ دقیقه'],[90,'۱:۳۰'],[120,'۲ دقیقه'],[180,'۳ دقیقه']],st.time)}</div></div>
-    <div class="row"><div><label>زمان هر نوبت</label>${sel('turn',[[15,'۱۵ ثانیه'],[20,'۲۰ ثانیه'],[30,'۳۰ ثانیه'],[45,'۴۵ ثانیه']],st.turn)}</div><div><label>تعداد دور نوبت</label>${sel('laps',[[1,'۱ دور'],[2,'۲ دور'],[3,'۳ دور']],st.laps)}</div></div>
-    <p class="muted">بعد از دورهای نوبتی، بحث آزاد (زمان بالا) و بعد رأی‌گیری.</p>
+    const H=isHost(),st=S.settings,n=S.players.filter(p=>p.on).length;
+    const chips=CATS.filter(c=>H||st.cats.includes(c)).map(c=>`<button class="chip${st.cats.includes(c)?' active':''}" ${H?`data-a="cat" data-c="${esc(c)}"`:'disabled'}>${esc(c)}</button>`).join('');
+    const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${l}</option>`).join('')}</select>`;
+    const set=H?`<div class="row"><div><label>تعداد جاسوس</label>${sel('spy',[['auto','خودکار'],[1,'۱'],[2,'۲'],[3,'۳']],st.spies)}</div><div><label>بحث آزاد</label>${sel('time',[[45,'۴۵ ثانیه'],[60,'۱ دقیقه'],[90,'۱:۳۰'],[120,'۲ دقیقه'],[180,'۳ دقیقه']],st.time)}</div></div>
+      <div class="row"><div><label>زمان هر نوبت</label>${sel('turn',[[15,'۱۵ ثانیه'],[20,'۲۰ ثانیه'],[30,'۳۰ ثانیه'],[45,'۴۵ ثانیه']],st.turn)}</div><div><label>دور نوبت‌ها</label>${sel('laps',[[1,'۱ دور'],[2,'۲ دور'],[3,'۳ دور']],st.laps)}</div></div>`
+      :`<p class="muted">جاسوس: ${st.spies==='auto'?'خودکار':st.spies} · هر نوبت ${st.turn} ثانیه · ${st.laps} دور · بحث آزاد ${st.time} ثانیه</p>`;
+    return `<section class="card center"><p>این کد را به دوستانت بده</p><div class="code">${S.code}</div><div class="btns"><button class="primary" data-a="share">دعوت دوستان</button></div></section>
+    <section class="card"><h2>بازیکن‌ها (${S.players.length})</h2>${rows({manage:H})}</section>
+    <section class="card"><h2>تنظیمات ${H?'':'<small class="muted">(توسط میزبان)</small>'}</h2><label>دسته‌های کلمه</label><div class="chips">${chips}</div>${set}
     ${S.notice?`<div class="notice" style="margin-top:12px">${esc(S.notice)}</div>`:''}
-    ${H?`<div class="btns"><button class="primary" data-a="start" ${S.players.length<3?'disabled':''}>شروع بازی (حداقل ۳ نفر)</button></div>`:'<p class="center muted">منتظر میزبان برای شروع…</p>'}</section>`;
+    ${H?`<p class="muted center">میزبان هم مثل بقیه بازیکن است و نقش می‌گیرد.</p><div class="btns"><button class="primary" data-a="start" ${n<3?'disabled':''}>شروع بازی</button></div>${n<3?'<p class="muted center">حداقل ۳ بازیکن آنلاین لازم است.</p>':''}`:'<p class="center muted">منتظر میزبان برای شروع…</p>'}</section>`;
   },
   reveal(){
-    return `<section class="card center"><p>راند ${S.round}</p><h1>نقشت را ببین</h1>${roleCard()}<p>نفر اول بحث: <b style="color:var(--txt)">${nameOf(S.starter)}</b></p>
-    ${isHost()?'<div class="btns"><button class="primary" data-a="begin">همه دیدند؛ شروع نوبت‌ها</button></div>':'<p class="muted">وقتی همه نقش را دیدند، میزبان نوبت‌ها را شروع می‌کند.</p>'}</section>`;
+    return `<section class="card center"><p>راند ${S.round} · ${S.spyN} جاسوس بین شماست</p><h1>نقشت را ببین</h1>${roleCard()}<p>نفر اول بحث: <b class="hl">${pn(S.starter)}</b></p>
+    <p class="muted">شروع خودکار نوبت‌ها:</p>${clock()}
+    ${isHost()?'':'<p class="muted">میزبان نوبت‌ها را شروع می‌کند.</p>'}</section>`;
   },
   turns(){
-    const T=S.turn,mine=T.speaker===S.me,r=S.role,sp=r&&r.spy;
-    return `<section class="card center"><p>نوبت صحبت · دور ${T.lap} از ${T.laps}</p><h1>${mine?'نوبت توست':'نوبت '+nameOf(T.speaker)}</h1>
-    <p>${mine?'یک جمله یا سؤال درباره کلمه بگو، بدون اینکه خود کلمه را بگویی.':'به حرف او دقیق گوش بده.'}</p>${clock()}
-    <div class="chips">${T.order.map(id=>`<button class="chip${id===T.speaker?' active':''}" disabled>${nameOf(id)}</button>`).join('')}</div>${roleCard()}
-    ${ui.guessing&&sp?guessBox():''}
-    <div class="btns">${isHost()?'<button class="primary" data-a="next_turn">نوبت بعدی</button>':''}${sp&&!ui.guessing?'<button data-a="openguess">حدس کلمه</button>':''}${isHost()?'<button data-a="vote_now">رفتن به رأی‌گیری</button>':''}</div></section>`;
+    const T=S.turn,mine=T.speaker===S.me,sp=S.role&&S.role.spy,spk=S.players.find(p=>p.id===T.speaker);
+    return `<section class="card center"><p>نوبت صحبت · دور ${T.lap} از ${T.laps}</p><div class="spk">${spk?av(spk):''}<h1 style="margin:0">${mine?'نوبت توست':esc(spk?spk.name:'')}</h1></div>
+    <p>${mine?'یک جمله یا سؤال درباره‌ی کلمه بگو، بدون گفتن خود کلمه.':'به حرف او دقیق گوش بده.'}</p>${clock()}
+    <div class="chips">${T.order.map(id=>`<button class="chip${id===T.speaker?' active':''}" disabled>${pn(id)}</button>`).join('')}</div>${roleCard()}
+    ${ui.guessing&&sp?guessBox(true):''}
+    <div class="btns">${sp&&!ui.guessing?'<button data-a="openguess">حدس کلمه</button>':''}</div></section>`;
   },
   discuss(){
-    const r=S.role;
-    return `<section class="card center"><p>زمان بحث · راند ${S.round} · نفر اول: ${nameOf(S.starter)}</p>${clock()}${roleCard()}
-    ${ui.guessing&&r&&r.spy?`<label>کلمه را حدس بزن</label><input id="gi" maxlength="80" autocomplete="off"><div class="btns"><button class="primary" data-a="guess">ثبت حدس</button><button data-a="noguess">انصراف</button></div>`:''}
-    <div class="btns">${r&&r.spy&&!ui.guessing?'<button data-a="openguess">حدس کلمه</button>':''}${isHost()?'<button class="primary" data-a="vote_now">رفتن به رأی‌گیری</button>':''}</div></section>`;
+    const sp=S.role&&S.role.spy;
+    return `<section class="card center"><p>بحث آزاد · راند ${S.round}</p>${clock()}<p>آزادانه بحث کنید و جاسوس را پیدا کنید.</p>${roleCard()}
+    ${ui.guessing&&sp?guessBox(true):''}
+    <div class="btns">${sp&&!ui.guessing?'<button data-a="openguess">حدس کلمه</button>':''}</div></section>`;
   },
   vote(){
-    const voted=S.players.find(p=>p.id===S.me).voted;
-    const opts=S.players.filter(p=>p.id!==S.me).map(p=>`<button class="vote${S.myVote===p.id?' selected':''}" data-a="vote" data-id="${p.id}" ${voted?'disabled':''}><span>${esc(p.name)}</span><small>${p.voted?'رأی داده':''}</small></button>`).join('');
+    const IN=!!S.role,voted=S.players.filter(p=>p.voted).length;
+    const opts=S.players.filter(p=>p.id!==S.me).map(p=>`<button class="vote${S.myVote===p.id?' selected':''}" data-a="vote" data-id="${p.id}" ${IN?'':'disabled'}><span>${esc(p.name)}</span><small>${p.voted?'رأی داده':''}</small></button>`).join('');
     return `<section class="card"><p>رأی‌گیری مخفی</p><h1>جاسوس کیست؟</h1>${clock()}<div class="votegrid">${opts}</div>
-    <p class="muted center">${voted?'رأی تو ثبت شد؛ منتظر بقیه…':'به یک نفر رأی بده.'} (${S.players.filter(p=>p.voted).length}/${S.players.length})</p></section>`;
+    <p class="muted center">${S.myVote?'رأی تو ثبت شد؛ تا آخرین لحظه می‌توانی عوضش کنی.':'به یک نفر رأی بده.'} (${voted}/${S.players.length})</p></section>`;
   },
   tie(){
-    return `<section class="card"><h1>رأی مساوی شد</h1><p>هیچ‌کس حذف نمی‌شود.</p>${S.players.map(p=>`<div class="scoreline"><span>${esc(p.name)}</span><b>${S.counts[p.id]||0} رأی</b></div>`).join('')}
-    ${isHost()?'<div class="btns"><button class="primary" data-a="revote">رأی‌گیری دوباره</button><button data-a="rediscuss">بحث بیشتر</button></div>':'<p class="muted center">منتظر تصمیم میزبان…</p>'}</section>`;
+    const rowsT=S.players.map(p=>`<div class="scoreline"><span>${esc(p.name)}</span><b>${S.counts[p.id]||0} رأی</b></div>`).join('');
+    return `<section class="card"><h1>رأی مساوی شد</h1><p>هیچ‌کس حذف نمی‌شود. اگر دوباره مساوی شود، جاسوس فرار می‌کند.</p>${rowsT}<p class="muted center">رأی‌گیری مجدد خودکار تا:</p>${clock()}</section>`;
   },
   guess(){
-    const spy=S.role&&S.role.spy;
-    return `<section class="card center"><h1>${nameOf(S.caughtId)} جاسوس بود</h1>${clock()}
-    ${spy?`<p>یک فرصت داری؛ کلمه را درست حدس بزن.</p><input id="gi" maxlength="80" autocomplete="off"><div class="btns"><button class="primary" data-a="guess">ثبت حدس</button></div>`:'<p>جاسوس دارد کلمه را حدس می‌زند…</p>'}</section>`;
+    const mineC=S.caughtId===S.me;
+    return `<section class="card center"><h1>${pn(S.caughtId)} جاسوس بود</h1>${clock()}
+    ${mineC?`<p>یک فرصت داری؛ کلمه را درست حدس بزن.</p>${guessBox(false)}`:'<p>جاسوس دارد کلمه را حدس می‌زند…</p>'}</section>`;
   },
   result(){
-    const R=S.result;
-    return `<section class="card center"><h1>${esc(R.title)}</h1><p>${R.innocent?esc(R.innocent)+' بی‌گناه بود. ':''}${R.winner==='spy'?'جاسوس‌ها':'بازیکنان عادی'} این راند را بردند (+${R.pts}).</p>
-    <div class="secret"><p>کلمه مخفی</p><div class="word">${esc(R.word)}</div><p>دسته: ${esc(R.category)}</p><p>جاسوس‌ها: ${R.spies.map(esc).join('، ')}</p></div>
-    <h2>جدول امتیاز</h2>${plist(false)}
-    ${isHost()?'<div class="btns"><button class="primary" data-a="start">راند بعد</button><button data-a="lobby">تنظیمات</button></div>':'<p class="muted">منتظر میزبان…</p>'}</section>`;
+    const R=S.result,win=R.winner==='spy';
+    return `<section class="card center"><div class="bigemoji">${win?'🕵️':'🎯'}</div><h1>${esc(R.title)}</h1>
+    <p>${R.innocent?esc(R.innocent)+' بی‌گناه بود. ':''}${win?'جاسوس‌ها':'بازیکنان عادی'} این راند را بردند.</p>
+    <div class="secret"><p>کلمه مخفی</p><div class="word">${esc(R.word)}</div><p>دسته: ${esc(R.category)}</p><p>جاسوس: ${R.spies.map(esc).join('، ')}</p>${R.guess?`<p>حدس جاسوس: «${esc(R.guess)}» ${R.ok?'✅':'❌'}</p>`:''}</div>
+    ${S.showScores?`<h2>جدول امتیاز</h2>${rows({sort:1,delta:1})}`:'<p class="muted">میزبان امتیازها را نمایش می‌دهد…</p>'}</section>`;
+  },
+  final(){
+    const F=S.final,t=F.standings;
+    const col=(p,i)=>p?`<div class="pod p${i}"><div class="pav">${av(p)}</div><b>${esc(p.name)}</b><span>${p.score} امتیاز</span><div class="blk">${['🥇','🥈','🥉'][i]}</div></div>`:'';
+    const aw=F.awards.length?F.awards.map(a=>`<div class="award"><span>${a.icon}</span><div><b>${esc(a.title)}</b><small>${a.names.map(esc).join('، ')}</small></div></div>`).join(''):'<p class="muted">این بار جایزه‌ای ثبت نشد.</p>';
+    return `<section class="card center"><h1>پایان بازی 🎉</h1><p>${F.rounds} راند بازی شد</p><div class="podium">${col(t[1],1)}${col(t[0],0)}${col(t[2],2)}</div><h2>جایزه‌ها</h2>${aw}<h2>جدول نهایی</h2>${rows({sort:1})}</section>`;
   }
 };
+function render(){
+  const keep={};main.querySelectorAll('input').forEach(i=>{keep[i.id]=[i.value,document.activeElement===i]});
+  main.innerHTML=(S?screens[S.phase]():home())+hostbar();
+  for(const id in keep){const el=$(id);if(el){el.value=keep[id][0];if(keep[id][1])el.focus()}}
+  $('menuBtn').hidden=!S;tick();updRx();updSheet();
+}
+const sheet=document.createElement('div');sheet.id='sheet';sheet.hidden=true;document.body.appendChild(sheet);
+function updSheet(){
+  if(!S||!ui.menu){sheet.hidden=true;return}
+  sheet.hidden=false;
+  sheet.innerHTML=`<div class="sheetbox"><div class="row"><h2 style="margin:0">جدول امتیازها · کد ${S.code}</h2><button class="mini" data-a="menu" style="flex:0 0 auto">بستن</button></div>${rows({sort:1,manage:isHost()})}<div class="btns"><button data-a="mute">صدا: ${muted()?'خاموش 🔇':'روشن 🔊'}</button><button data-a="help">راهنما</button><button class="bad" data-a="leave">خروج از اتاق</button></div></div>`;
+}
+function invite(){
+  const u=location.origin+'/?room='+S.code,t='بیا جاسوس بازی کنیم! کد اتاق: '+S.code;
+  if(navigator.share)navigator.share({title:'جاسوس آنلاین',text:t,url:u}).catch(()=>{});
+  else if(navigator.clipboard)navigator.clipboard.writeText(t+'\n'+u).then(()=>toast('لینک دعوت کپی شد'),()=>prompt('لینک را کپی کن',u));
+  else prompt('لینک را کپی کن',u);
+}
 
 /* ---------- رویدادها ---------- */
-main.onclick=e=>{
-  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
-  if(a==='create'||a==='join'){const n=$('name').value.trim(),cd=$('code').value.trim();ls.set('j_name',n);if(a==='join'||cd)send('join',{name:n,code:cd});else send('create',{name:n});return}
-  if(a==='cat'){const c=b.dataset.c,s=S.settings;const cats=s.cats.includes(c)?s.cats.filter(x=>x!==c):[...s.cats,c];if(cats.length)send('settings',Object.assign({},s,{cats}));return}
-  if(a==='toggle'){ui.show=!ui.show;render();return}
-  if(a==='copy'){const u=urlFor(S.code);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>setStatus('لینک کپی شد'),()=>prompt('لینک را کپی کن',u));return}
-  if(a==='openguess'){ui.guessing=true;render();return}
-  if(a==='noguess'){ui.guessing=false;render();return}
-  if(a==='guess'){send('guess',{text:$('gi').value});return}
-  if(a==='vote'){S.myVote=b.dataset.id;send('vote',{target:b.dataset.id});render();return}
-  if(a==='kick'){send('kick',{id:b.dataset.id});return}
-  if(a==='lobby'&&S.phase!=='result'&&!confirm('راند لغو شود و همه به لابی برگردند؟'))return;
-  if(a==='leave'&&!confirm('از اتاق خارج می‌شوی؟'))return;
-  send(a);
-};
-main.onchange=e=>{if(!S||!isHost()||!['spy','time','turn','laps'].includes(e.target.id))return;send('settings',{cats:S.settings.cats,spies:$('spy').value,time:$('time').value,turn:$('turn').value,laps:$('laps').value})};
-main.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='gi')send('guess',{text:e.target.value});else if(e.target.id==='code'||e.target.id==='name'){const cd=$('code').value.trim(),n=$('name').value.trim();ls.set('j_name',n);if(cd)send('join',{name:n,code:cd})}});
+const val=id=>$(id)?$(id).value:'';
+function act(a,d){
+  switch(a){
+    case'create':case'join':{const n=val('name').trim(),cd=val('code').trim();ls.set('j_name',n);if(a==='join'||cd)send('join',{name:n,code:cd});else send('create',{name:n});break}
+    case'cat':{const s=S.settings,cats=s.cats.includes(d.c)?s.cats.filter(x=>x!==d.c):[...s.cats,d.c];if(cats.length)send('settings',Object.assign({},s,{cats}));break}
+    case'toggle':ui.show=!ui.show;render();break;
+    case'share':invite();break;
+    case'openguess':ui.guessing=true;render();break;
+    case'noguess':ui.guessing=false;render();break;
+    case'guess':send('guess',{text:val('gi')});break;
+    case'vote':send('vote',{target:d.id});break;
+    case'kick':if(confirm('این بازیکن از اتاق حذف شود؟'))send('kick',{id:d.id});break;
+    case'mkhost':if(confirm('میزبانی به این بازیکن داده شود؟'))send('mkhost',{id:d.id});break;
+    case'leave':if(confirm('از اتاق خارج می‌شوی؟')){ui.menu=false;send('leave')}break;
+    case'lobby':if(S.phase==='result'||confirm('راند لغو شود و همه به لابی برگردند؟'))send('lobby');break;
+    case'menu':ui.menu=!ui.menu;updSheet();break;
+    case'mute':ls.set('j_mute',muted()?'':'1');updSheet();break;
+    case'help':ui.menu=false;updSheet();tut(0);break;
+    case'start':case'begin':case'next_turn':case'vote_now':case'revote':case'rediscuss':case'end_vote':case'skip_guess':case'show_scores':case'finish':case'newgame':send(a);break;
+  }
+}
+document.addEventListener('click',e=>{
+  if(e.target.id==='sheet'){ui.menu=false;updSheet();return}
+  const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset);
+});
+document.addEventListener('change',e=>{
+  if(!S||!isHost()||!['spy','time','turn','laps'].includes(e.target.id))return;
+  send('settings',{cats:S.settings.cats,spies:val('spy'),time:val('time'),turn:val('turn'),laps:val('laps')});
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  if(e.target.id==='gi')send('guess',{text:e.target.value});
+  else if(!S&&(e.target.id==='code'||e.target.id==='name')){const cd=val('code').trim(),n=val('name').trim();ls.set('j_name',n);if(cd)send('join',{name:n,code:cd})}
+});
 
-/* تایمر: از «زمان باقی‌مانده» سرور محاسبه می‌شود، پس بین گوشی‌ها هماهنگ است */
+/* تایمر: از «زمان باقی‌مانده‌ی» سرور محاسبه می‌شود، پس بین گوشی‌ها هماهنگ است */
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 function tick(){
   const c=$('clock');if(!c||!S||S.left==null)return;
-  const rem=Math.max(0,S.left-(Date.now()-recvAt));c.textContent=fmt(Math.ceil(rem/1000));
+  const rem=Math.max(0,S.left-(Date.now()-recvAt));c.textContent=fmt(Math.ceil(rem/1000));c.classList.toggle('low',rem<5000);
   const bar=$('bar');if(bar)bar.style.width=(S.total?rem/S.total*100:0)+'%';
+  const sec=Math.ceil(rem/1000);if(sec!==lastSec){lastSec=sec;if(sec>0&&sec<=3&&(S.phase==='turns'||S.phase==='vote'))beep(1000,.07)}
 }
 setInterval(tick,250);
-const TUT=[
-['هدف بازی','همه یک کلمه‌ی مخفی را می‌دانند، به‌جز جاسوس. جاسوس باید بفهمد کلمه چیست و لو نرود. بقیه باید جاسوس را پیدا کنند.'],
-['ساخت و ورود به اتاق','یک نفر «ساخت اتاق جدید» را می‌زند و کد ۴ حرفی را می‌گیرد. بقیه همان کد را در کادر «کد اتاق» می‌نویسند و «ورود به اتاق» را می‌زنند. همه باید در یک اتاق باشند و حداقل ۳ نفر لازم است.'],
-['میزبان','تنظیمات (دسته‌ها، تعداد جاسوس، زمان نوبت و بحث) و شروع بازی فقط دست میزبان است. هر تغییری که میزبان بدهد، روی گوشی همه دیده می‌شود.'],
-['نقش مخفی','با شروع بازی، نقشت را روی گوشی خودت می‌بینی. برای دیدن، کادر را لمس کن و بعد دوباره لمس کن تا پنهان شود. کلمه را فقط بازیکن‌های عادی می‌بینند.'],
-['نوبت‌ها','هر نفر به ترتیب یک جمله یا سؤال درباره‌ی کلمه می‌گوید، بدون اینکه خود کلمه را بگوید. جاسوس باید طوری حرف بزند که معلوم نشود کلمه را نمی‌داند. بعد از نوبت‌ها، بحث آزاد شروع می‌شود.'],
-['رأی‌گیری','همه مخفیانه به کسی که فکر می‌کنند جاسوس است رأی می‌دهند. اگر رأی‌ها مساوی شد، میزبان رأی‌گیری یا بحث را دوباره شروع می‌کند.'],
-['حدس و امتیاز','جاسوس هر لحظه می‌تواند «حدس کلمه» بزند. اگر جاسوس گرفتار شود هم یک فرصت حدس دارد. جاسوسی که فرار کند ۳ امتیاز می‌گیرد؛ اگر عادی‌ها جاسوس را پیدا کنند هر کدام ۲ امتیاز می‌گیرند.']
-];
-
 /* ================= ۵۰ واکنش انیمیشنی ================= */
 const RX=[['😂','ترکیدم'],['🤣','مردم از خنده'],['😍','عاشقشم'],['🥰','دوستت دارم'],['😎','باحال'],['🤔','فکر می‌کنم'],['🧐','مشکوکه'],['😱','وحشتناک'],['😮','وای'],['🤯','مغزم ترکید'],
 ['😭','گریه'],['🥹','تأثیرگذار'],['😡','عصبانی'],['🙄','چشم‌غره'],['😴','خوابم برد'],['🤫','هیس'],['🤥','دروغگو'],['🕵️','جاسوس'],['👀','نگاه'],['👏','آفرین'],
@@ -216,6 +313,17 @@ function showReact(m){
   el.addEventListener('animationend',()=>el.remove());rxl.appendChild(el);
   if(m.to===S.me&&navigator.vibrate)try{navigator.vibrate(25)}catch(_){}
 }
+
+const TUT=[
+['هدف بازی','همه یک کلمه‌ی مخفی را می‌دانند، به‌جز جاسوس. جاسوس باید بفهمد کلمه چیست و لو نرود. بقیه باید جاسوس را پیدا کنند.'],
+['ساخت و ورود به اتاق','یک نفر «ساخت اتاق جدید» را می‌زند و کد ۴ حرفی را می‌گیرد. بقیه همان کد را در کادر «کد اتاق» می‌نویسند و «ورود به اتاق» را می‌زنند. همه باید در یک اتاق باشند و حداقل ۳ نفر لازم است.'],
+['میزبان','میزبان هم مثل بقیه بازی می‌کند، ولی همه‌ی دکمه‌ها دست اوست: شروع نوبت‌ها، نفر بعدی، رأی‌گیری، نمایش امتیازها، راند بعد و پایان بازی. او می‌تواند بازیکن را حذف کند یا میزبانی را به نفر دیگر بدهد (دکمه‌ی 🏆). اگر میزبان قطع شود، بعد از چند ثانیه میزبانی خودکار به نفر دیگری می‌رسد.'],
+['نقش مخفی','با شروع بازی، نقشت را روی گوشی خودت می‌بینی. برای دیدن، کادر را لمس کن و بعد دوباره لمس کن تا پنهان شود. کلمه را فقط بازیکن‌های عادی می‌بینند.'],
+['نوبت‌ها','هر نفر به ترتیب یک جمله یا سؤال درباره‌ی کلمه می‌گوید، بدون اینکه خود کلمه را بگوید. جاسوس باید طوری حرف بزند که معلوم نشود کلمه را نمی‌داند. بعد از نوبت‌ها، بحث آزاد شروع می‌شود.'],
+['رأی‌گیری','همه مخفیانه به کسی که فکر می‌کنند جاسوس است رأی می‌دهند. اگر رأی‌ها مساوی شد، میزبان رأی‌گیری یا بحث را دوباره شروع می‌کند.'],
+['حدس و امتیاز','جاسوس هر لحظه می‌تواند «حدس کلمه» بزند؛ غلط تایپی کوچک یا گفتن بخشی از اسم (مثلاً «مسی» برای «لیونل مسی») هم قبول است. جاسوس فراری ۳ امتیاز می‌گیرد و جاسوسِ گرفتار که کلمه را درست بگوید ۲. اگر جاسوس برنده نشود، هر که به جاسوس رأی داده ۲ و بقیه ۱ امتیاز می‌گیرند. در پایان، میزبان «پایان بازی» را می‌زند تا برنده و جایزه‌ها نمایش داده شوند.']
+];
+
 let tutI=-1;
 function tut(i){
   let o=document.getElementById('tut');
@@ -226,7 +334,6 @@ function tut(i){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;tut(a==='next'?tutI+1:a==='prev'?tutI-1:-1)});
 if(!ls.get('j_seen'))tut(0);
-
 connect();
 
 </script></body></html>
